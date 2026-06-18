@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>A Special Request 💕</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+*{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+html, body {
+  height:100%;
+  overflow:hidden;
+  background:#0a0a1a;
+  font-family:'Lato', sans-serif;
+}
+
+canvas#stars {
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+}
+
+.screen {
+  position:fixed; inset:0; z-index:1;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:env(safe-area-inset-top,20px) 28px env(safe-area-inset-bottom,20px);
+}
+
+.slide {
+  position:absolute; inset:0;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:60px 28px 80px;
+  text-align:center;
+  opacity:0; pointer-events:none;
+  transition:opacity 0.5s ease, transform 0.5s ease;
+  transform:translateX(60px);
+}
+.slide.active {
+  opacity:1; pointer-events:auto; transform:translateX(0);
+}
+.slide.exit {
+  opacity:0; transform:translateX(-60px); pointer-events:none;
+}
+
+.s-label {
+  font-size:11px; letter-spacing:3px; text-transform:uppercase;
+  color:rgba(255,255,255,0.35); margin-bottom:10px;
+}
+.s-name {
+  font-family:'Playfair Display', serif; font-style:italic;
+  font-size:48px; color:#fff; line-height:1.1; margin-bottom:8px;
+}
+.s-sub {
+  font-size:15px; color:rgba(255,255,255,0.55); line-height:1.7;
+  margin-bottom:30px; font-weight:300; max-width:300px;
+}
+.s-emoji { font-size:64px; margin-bottom:16px; display:block; }
+.s-question {
+  color:#ff6b9d; font-size:20px;
+  font-family:'Playfair Display', serif; font-style:italic;
+  margin-bottom:28px; line-height:1.4;
+}
+
+.tap-btn {
+  border:none; border-radius:50px; cursor:pointer;
+  font-family:'Lato', sans-serif; font-weight:700;
+  font-size:15px; letter-spacing:1px; text-transform:uppercase;
+  padding:15px 36px; transition:transform 0.15s, opacity 0.15s;
+  touch-action:manipulation;
+}
+.tap-btn:active { transform:scale(0.94); }
+
+.yes-btn {
+  background:#ff6b9d; color:#fff; width:100%;
+  box-shadow:0 0 28px rgba(255,107,157,0.45);
+}
+.no-btn {
+  background:transparent; color:rgba(255,255,255,0.3);
+  border:1px solid rgba(255,255,255,0.15);
+  margin-top:12px; font-size:13px; padding:12px 28px; width:100%;
+}
+
+.date-pick, .time-pick {
+  background:rgba(255,255,255,0.07);
+  border:1px solid rgba(255,255,255,0.18);
+  border-radius:16px; padding:16px 20px;
+  color:#fff; font-size:17px; font-family:'Lato', sans-serif;
+  width:100%; margin-bottom:18px; outline:none;
+  -webkit-appearance:none; appearance:none;
+}
+.date-pick:focus, .time-pick:focus {
+  border-color:#ff6b9d;
+  box-shadow:0 0 0 3px rgba(255,107,157,0.2);
+}
+
+.ticket {
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.12);
+  border-radius:20px; padding:20px 22px;
+  width:100%; text-align:left; margin-bottom:20px;
+  position:relative;
+}
+.ticket::before, .ticket::after {
+  content:''; position:absolute; top:50%; width:20px; height:20px;
+  background:#0a0a1a; border-radius:50%;
+  transform:translateY(-50%);
+}
+.ticket::before { left:-10px; }
+.ticket::after  { right:-10px; }
+
+.ticket-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:9px 0; border-bottom:1px solid rgba(255,255,255,0.07);
+}
+.ticket-row:last-child { border-bottom:none; }
+.t-label {
+  font-size:10px; letter-spacing:2px; text-transform:uppercase;
+  color:rgba(255,255,255,0.3); font-weight:400;
+}
+.t-val { font-size:14px; color:#fff; font-weight:700; text-align:right; max-width:180px; }
+
+.wa-btn {
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  background:#25D366; color:#fff; border:none;
+  border-radius:50px; padding:15px 32px; width:100%;
+  font-family:'Lato', sans-serif; font-weight:700;
+  font-size:15px; cursor:pointer; text-decoration:none;
+  box-shadow:0 0 24px rgba(37,211,102,0.4);
+  transition:transform 0.15s; touch-action:manipulation;
+}
+.wa-btn:active { transform:scale(0.96); }
+.wa-icon { width:22px; height:22px; fill:#fff; flex-shrink:0; }
+
+.dots {
+  position:fixed; bottom:28px; left:50%; transform:translateX(-50%);
+  display:flex; gap:7px; z-index:10;
+}
+.dot {
+  width:7px; height:7px; border-radius:50%;
+  background:rgba(255,255,255,0.25); transition:background 0.3s, width 0.3s;
+}
+.dot.active { background:#ff6b9d; width:22px; border-radius:4px; }
+
+.no-msg {
+  font-size:12px; color:rgba(255,107,157,0.7);
+  margin-top:10px; min-height:16px;
+}
+
+.particle {
+  position:fixed; pointer-events:none; z-index:5;
+  border-radius:50%; animation:pfloat linear forwards;
+}
+@keyframes pfloat {
+  0%   { transform:translateY(0) scale(1); opacity:1; }
+  100% { transform:translateY(-100vh) scale(0); opacity:0; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<div class="screen">
+
+  <!-- Slide 1 -->
+  <div class="slide active" id="sl1">
+    <span class="s-label">a special request</span>
+    <span class="s-emoji">🌙</span>
+    <div class="s-name">Sowmya</div>
+    <!-- LINE 60: Change "Sowmya" above to your crush's name -->
+    <p class="s-sub">There's something I've been wanting to ask you for a while...</p>
+    <p class="s-question">Will you go on a date with me?</p>
+    <button class="tap-btn yes-btn" onclick="goSlide(2)">Yes, absolutely! 💕</button>
+    <button class="tap-btn no-btn" id="noBtn">Maybe not...</button>
+    <p class="no-msg" id="noMsg"></p>
+  </div>
+
+  <!-- Slide 2 -->
+  <div class="slide" id="sl2">
+    <span class="s-label">step 1 of 2</span>
+    <span class="s-emoji">📅</span>
+    <div class="s-name" style="font-size:34px;font-style:normal;">Pick a Date</div>
+    <p class="s-sub">Choose the day of our adventure</p>
+    <input class="date-pick" type="date" id="dateIn">
+    <button class="tap-btn yes-btn" onclick="goSlide(3)">Next →</button>
+  </div>
+
+  <!-- Slide 3 -->
+  <div class="slide" id="sl3">
+    <span class="s-label">step 2 of 2</span>
+    <span class="s-emoji">⏰</span>
+    <div class="s-name" style="font-size:34px;font-style:normal;">Pick a Time</div>
+    <p class="s-sub">When shall our story begin?</p>
+    <input class="time-pick" type="time" id="timeIn">
+    <button class="tap-btn yes-btn" onclick="confirmDate()">Confirm 🌹</button>
+  </div>
+
+  <!-- Slide 4 -->
+  <div class="slide" id="sl4">
+    <span class="s-label">it's official 🎉</span>
+    <span class="s-emoji" style="font-size:50px;">🎟️</span>
+    <div class="s-name" style="font-size:28px;font-style:normal;margin-bottom:18px;">Date Confirmed</div>
+    <div class="ticket">
+      <div class="ticket-row">
+        <span class="t-label">Guest</span>
+        <span class="t-val">Sowmya ❤️</span>
+      </div>
+      <div class="ticket-row">
+        <span class="t-label">Date</span>
+        <span class="t-val" id="tDate">—</span>
+      </div>
+      <div class="ticket-row">
+        <span class="t-label">Time</span>
+        <span class="t-val" id="tTime">—</span>
+      </div>
+      <div class="ticket-row">
+        <span class="t-label">Host</span>
+        <span class="t-val">Sai 💌</span>
+      </div>
+    </div>
+    <a class="wa-btn" id="waBtn" href="#" target="_blank">
+      <svg class="wa-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+      </svg>
+      Send to Sai 💌
+    </a>
+  </div>
+
+</div>
+
+<div class="dots">
+  <div class="dot active" id="d1"></div>
+  <div class="dot" id="d2"></div>
+  <div class="dot" id="d3"></div>
+  <div class="dot" id="d4"></div>
+</div>
+
+<script>
+(function(){
+
+  let noTaps = 0;
+  const noMsgs = [
+    "Are you sure? 🥺",
+    "Think again... 💭",
+    "One more chance! 🌸",
+    "Pretty please? 🙏",
+    "Okay fine... just kidding, press YES! 😂"
+  ];
+
+  document.getElementById('noBtn').addEventListener('click', function(){
+    noTaps++;
+    if(noTaps < noMsgs.length){
+      document.getElementById('noMsg').textContent = noMsgs[noTaps - 1];
+    } else {
+      document.getElementById('noMsg').textContent = noMsgs[noMsgs.length - 1];
+      this.style.display = 'none';
+    }
+  });
+
+  window.goSlide = function(n){
+    const cur = document.querySelector('.slide.active');
+    if(cur){
+      cur.classList.remove('active');
+      cur.classList.add('exit');
+      setTimeout(()=> cur.classList.remove('exit'), 500);
+    }
+    document.getElementById('sl'+n).classList.add('active');
+    for(let i=1;i<=4;i++) document.getElementById('d'+i).classList.remove('active');
+    document.getElementById('d'+n).classList.add('active');
+    if(n === 2 || n === 4) burst();
+  };
+
+  window.confirmDate = function(){
+    const d = document.getElementById('dateIn').value;
+    const t = document.getElementById('timeIn').value;
+    const dateStr = d
+      ? new Date(d + 'T12:00:00').toLocaleDateString('en-IN', {
+          weekday:'long', year:'numeric', month:'long', day:'numeric'
+        })
+      : 'TBD';
+    const timeStr = t ? formatTime(t) : 'TBD';
+
+    document.getElementById('tDate').textContent = dateStr;
+    document.getElementById('tTime').textContent = timeStr;
+
+    const msg = encodeURIComponent(
+      `💕 It's a Date, Sai!\n\nI'll meet you on ${dateStr} at ${timeStr} 🌹\n\nCan't wait! ✨`
+    );
+    document.getElementById('waBtn').href = `https://wa.me/917013484303?text=${msg}`;
+    goSlide(4);
+  };
+
+  function formatTime(t){
+    const [h, m] = t.split(':').map(Number);
+    return `${((h % 12) || 12)}:${m.toString().padStart(2,'0')} ${h >= 12 ? 'PM' : 'AM'}`;
+  }
+
+  function burst(){
+    const colors = ['#ff6b9d','#c44dff','#ffcc00','#ff4444','#4dff91','#00e5ff'];
+    for(let i = 0; i < 24; i++){
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.background = colors[i % colors.length];
+      const size = (Math.random() * 7 + 4) + 'px';
+      p.style.width = size; p.style.height = size;
+      p.style.left = (Math.random() * 100) + 'vw';
+      p.style.bottom = '0';
+      p.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+      p.style.animationDelay = (Math.random() * 0.5) + 's';
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 3000);
+    }
+  }
+
+  const canvas = document.getElementById('stars');
+  const ctx = canvas.getContext('2d');
+  const stars = [];
+
+  function resizeCanvas(){
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+
+  function initStars(){
+    resizeCanvas();
+    for(let i = 0; i < 140; i++){
+      stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.4 + 0.3,
+        a: Math.random(),
+        s: Math.random() * 0.012 + 0.003
+      });
+    }
+  }
+
+  function animStars(){
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    stars.forEach(s => {
+      s.a += s.s;
+      if(s.a > 1 || s.a < 0) s.s *= -1;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${Math.max(0, Math.min(1, s.a))})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(animStars);
+  }
+
+  initStars();
+  animStars();
+  window.addEventListener('resize', resizeCanvas);
+
+})();
+</script>
+</body>
+</html>
